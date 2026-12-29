@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),read=require('../dist/exif.js');
+const ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
+test('syntetyczny TIFF: producent, model, data',()=>{const b=Buffer.alloc(128);b.write('II');b.writeUInt16LE(42,2);b.writeUInt32LE(8,4);b.writeUInt16LE(3,8);for(const [i,t,s,off] of [[0,0x10f,'TEST',64],[1,0x110,'CAMERA',74],[2,0x132,'2026:12:29 12:00:00',90]]){const p=10+i*12;b.writeUInt16LE(t,p);b.writeUInt16LE(2,p+2);b.writeUInt32LE(s.length+1,p+4);b.writeUInt32LE(off,p+8);b.write(s,off);}assert.deepEqual(read(ab(b)),{make:'TEST',model:'CAMERA',date:'2026:12:29 12:00:00'});const header=Buffer.from([255,216,255,225,0,136,69,120,105,102,0,0]);assert.deepEqual(read(ab(Buffer.concat([header,b,Buffer.from([255,217])]))),read(ab(b)));});
+test('krótki i błędny plik nie powoduje wyjątku',()=>{for(let n=0;n<40;n++)assert.deepEqual(read(ab(Buffer.alloc(n,255))),{});});
+test('nieprawidłowy offset TIFF jest ignorowany',()=>{const b=Buffer.from([73,73,42,0,255,255,255,255]);assert.deepEqual(read(ab(b)),{});});
